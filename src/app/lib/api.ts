@@ -3,7 +3,7 @@
  * Toutes les communications avec le backend FastAPI
  */
 
-const API_URL = "https://dev.ar-ia.fr";
+const API_URL = "https://app.ar-ia.fr";
 
 // ── Types ──
 
