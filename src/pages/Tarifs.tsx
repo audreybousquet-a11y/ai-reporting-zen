@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Check, Minus, Calculator, Mail, Phone, Zap, Star, Shield, Info } from "lucide-react";
+import { Check, Minus, Calculator, Mail, Phone, Zap, Star, Shield, Info, Tag, X, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -50,6 +50,37 @@ const Tarifs = () => {
   const [lignes, setLignes] = useState<LicenceLine[]>([{ formule: "mid", nb: 1 }]);
   const [selectedSources, setSelectedSources] = useState<string[]>([]);
   const [formationIncluse, setFormationIncluse] = useState(true);
+  const [promoCode, setPromoCode] = useState("");
+  const [promoValid, setPromoValid] = useState<null | {promo_id: string; description: string; percent_off: number; duration: string; duration_in_months: number | null}>(null);
+  const [promoError, setPromoError] = useState("");
+  const [promoLoading, setPromoLoading] = useState(false);
+
+  const API_URL = "https://dev.ar-ia.fr";
+
+  const handleValidatePromo = async () => {
+    if (!promoCode.trim()) return;
+    setPromoLoading(true);
+    setPromoError("");
+    setPromoValid(null);
+    try {
+      const resp = await fetch(`${API_URL}/api/promo/validate/${encodeURIComponent(promoCode.trim())}`);
+      const data = await resp.json();
+      if (data.valid) {
+        setPromoValid(data);
+      } else {
+        setPromoError(data.error || "Code invalide");
+      }
+    } catch {
+      setPromoError("Erreur de connexion");
+    }
+    setPromoLoading(false);
+  };
+
+  const handleClearPromo = () => {
+    setPromoCode("");
+    setPromoValid(null);
+    setPromoError("");
+  };
 
   const nbUsersTotal = lignes.reduce((sum, l) => sum + l.nb, 0);
   const sourcesExtra = SOURCES.filter(s => !s.inclus && s.prix > 0 && selectedSources.includes(s.id)).reduce((sum, s) => sum + s.prix, 0);
@@ -77,7 +108,7 @@ const Tarifs = () => {
   const premierMois = totalMois + (formationIncluse ? FORMATION_PRIX : 0);
 
   // Construire le lien vers Souscrire avec les options
-  const souscriptionUrl = `/souscrire?l=${lignes.map(l => l.formule + ":" + l.nb).join(",")}&options=${selectedSources.join(",")}&formation=${formationIncluse ? "1" : "0"}`;
+  const souscriptionUrl = `/souscrire?l=${lignes.map(l => l.formule + ":" + l.nb).join(",")}&options=${selectedSources.join(",")}&formation=${formationIncluse ? "1" : "0"}${promoValid ? "&promo=" + encodeURIComponent(promoCode) : ""}`;
 
   return (
     <div className="min-h-screen bg-background">
@@ -334,14 +365,69 @@ const Tarifs = () => {
                   )}
                 </div>
 
+                {/* Code promo */}
+                <div className="space-y-2 mb-4">
+                  <div className="text-xs font-bold text-primary uppercase tracking-wider mb-1 underline underline-offset-4">Code promo</div>
+                  <div className="flex gap-2">
+                    <div className="relative flex-1">
+                      <Tag className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                      <input
+                        value={promoCode}
+                        onChange={e => { setPromoCode(e.target.value.toUpperCase()); setPromoError(""); setPromoValid(null); }}
+                        placeholder="Votre code"
+                        disabled={!!promoValid}
+                        className={`w-full rounded-lg border px-3 py-2 pl-9 text-sm outline-none transition-colors ${
+                          promoValid ? "border-green-400 bg-green-50" : promoError ? "border-red-400 bg-red-50" : "border-input focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                        }`}
+                      />
+                    </div>
+                    {promoValid ? (
+                      <button onClick={handleClearPromo} className="px-3 py-2 rounded-lg border border-red-200 text-red-500 hover:bg-red-50 transition-colors">
+                        <X className="h-4 w-4" />
+                      </button>
+                    ) : (
+                      <button onClick={handleValidatePromo} disabled={!promoCode.trim() || promoLoading}
+                        className="px-4 py-2 rounded-lg border border-primary/30 text-primary text-sm font-medium hover:bg-primary/5 transition-colors disabled:opacity-50">
+                        {promoLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "OK"}
+                      </button>
+                    )}
+                  </div>
+                  {promoValid && (
+                    <div className="flex items-center gap-2 text-sm text-green-600">
+                      <Check className="h-4 w-4" />
+                      <span className="font-medium">{promoValid.description}</span>
+                    </div>
+                  )}
+                  {promoError && (
+                    <p className="text-red-500 text-xs">{promoError}</p>
+                  )}
+                </div>
+
                 <hr className="border-border my-4" />
 
                 {/* Total */}
                 <div className="space-y-2">
+                  {promoValid && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-green-600 font-medium flex items-center gap-1"><Tag className="h-3.5 w-3.5" /> {promoValid.description}</span>
+                      <span className="font-semibold text-green-600">
+                        {promoValid.percent_off === 100 ? "0 EUR HT" : `-${promoValid.percent_off}%`}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between items-baseline">
                     <span className="text-sm font-medium text-foreground">{nbUsersTotal} utilisateur{nbUsersTotal > 1 ? "s" : ""}</span>
                     <div className="text-right">
-                      <span className="text-3xl font-extrabold text-primary">{totalMois} EUR</span>
+                      {promoValid ? (
+                        <>
+                          <span className="text-lg line-through text-muted-foreground mr-2">{totalMois} EUR</span>
+                          <span className="text-3xl font-extrabold text-primary">
+                            {promoValid.percent_off === 100 ? "0" : Math.round(totalMois * (1 - promoValid.percent_off / 100))} EUR
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-3xl font-extrabold text-primary">{totalMois} EUR</span>
+                      )}
                       <span className="text-sm text-muted-foreground"> HT / mois</span>
                     </div>
                   </div>
@@ -360,7 +446,7 @@ const Tarifs = () => {
                 {/* CTA */}
                 <Button className="mt-6 w-full animate-shimmer" size="lg" asChild>
                   <Link to={souscriptionUrl} className="flex items-center justify-center gap-2">
-                    Souscrire — {totalMois} EUR HT / mois
+                    Souscrire — {promoValid && promoValid.percent_off === 100 ? "0" : promoValid ? Math.round(totalMois * (1 - promoValid.percent_off / 100)) : totalMois} EUR HT{promoValid ? " *" : " / mois"}
                   </Link>
                 </Button>
 
