@@ -155,9 +155,7 @@ function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError, isS
         {loading ? (
           <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Paiement en cours...</>
         ) : (
-          isSetup
-            ? <><CreditCard className="h-4 w-4 mr-2" /> Enregistrer ma carte</>
-            : <><CreditCard className="h-4 w-4 mr-2" /> Payer {totalMois} EUR HT / mois</>
+          <><CreditCard className="h-4 w-4 mr-2" /> Valider le paiement</>
         )}
       </Button>
       {promoDesc && <p className="text-center text-sm text-green-600 mt-2 font-medium">{promoDesc}</p>}
