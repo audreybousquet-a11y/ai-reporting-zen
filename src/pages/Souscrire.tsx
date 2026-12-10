@@ -111,12 +111,14 @@ const SOURCES_OPTIONS = [
 
 /* ── Composant formulaire Stripe Elements ─────────────────────────────── */
 
-function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError }: {
+function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError, isSetup, promoDesc }: {
   totalMois: number;
   nbUsersTotal: number;
   lignes: LicenceLine[];
   onSuccess: (data: any) => void;
   onError: (msg: string) => void;
+  isSetup?: boolean;
+  promoDesc?: string;
 }) {
   const stripe = useStripe();
   const elements = useElements();
@@ -153,9 +155,12 @@ function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError }: {
         {loading ? (
           <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Paiement en cours...</>
         ) : (
-          <><CreditCard className="h-4 w-4 mr-2" /> Payer {totalMois} EUR HT / mois</>
+          isSetup
+            ? <><CreditCard className="h-4 w-4 mr-2" /> Enregistrer ma carte</>
+            : <><CreditCard className="h-4 w-4 mr-2" /> Payer {totalMois} EUR HT / mois</>
         )}
       </Button>
+      {promoDesc && <p className="text-center text-sm text-green-600 mt-2 font-medium">{promoDesc}</p>}
     </form>
   );
 }
@@ -473,6 +478,8 @@ const Souscrire = () => {
                     lignes={lignes}
                     onSuccess={handlePaymentSuccess}
                     onError={setError}
+                    isSetup={!!(promoValid && promoValid.percent_off === 100)}
+                    promoDesc={promoValid ? promoValid.description : undefined}
                   />
                 </Elements>
               </div>
