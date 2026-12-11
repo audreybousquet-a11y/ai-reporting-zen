@@ -86,7 +86,6 @@ const Tarifs = () => {
   const sourcesExtra = SOURCES.filter(s => !s.inclus && s.prix > 0 && selectedSources.includes(s.id)).reduce((sum, s) => sum + s.prix, 0);
   const totalLicences = lignes.reduce((sum, l) => sum + prixUnitaire(l.nb, l.formule) * l.nb, 0);
   const totalMois = totalLicences + sourcesExtra;
-  const totalAn = totalMois * 12;
 
   const toggleSource = (id: string) => {
     setSelectedSources(prev => prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id]);
@@ -437,10 +436,6 @@ const Tarifs = () => {
                       <span className="font-semibold text-foreground">{premierMois} EUR HT</span>
                     </div>
                   )}
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Total annuel</span>
-                    <span className="font-bold text-foreground">{totalAn + (formationIncluse ? FORMATION_PRIX : 0)} EUR HT</span>
-                  </div>
                 </div>
 
                 {/* CTA */}
