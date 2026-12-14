@@ -9,6 +9,30 @@ const EMAILJS_SERVICE_ID = "service_aria";
 const EMAILJS_TEMPLATE_ID = "template_mx74oic";
 const EMAILJS_PUBLIC_KEY = "B1PprkVPOIUU6Vjxh";
 
+const SPAM_PATTERNS = [
+  /https?:\/\//i,
+  /www\./i,
+  /découvrez|decouvrez/i,
+  /portail/i,
+  /offres? .{0,20}réduction/i,
+  /millions? de/i,
+  /nous avons le plaisir/i,
+  /nous serions ravis/i,
+  /meilleures salutations/i,
+  /digital group/i,
+  /\.fr\/|\.com\/|\.io\//i,
+];
+const SPAM_THRESHOLD = 2;
+
+function isSpamMessage(message: string, entreprise: string): boolean {
+  const text = `${message} ${entreprise}`.toLowerCase();
+  let score = 0;
+  for (const pattern of SPAM_PATTERNS) {
+    if (pattern.test(text)) score++;
+  }
+  return score >= SPAM_THRESHOLD;
+}
+
 const DISPOSABLE_DOMAINS = [
   "prodmail.online", "partagepro.online",
   "tempmail.com", "tempmail.org", "throwaway.email",
@@ -80,6 +104,15 @@ const ContactSection = () => {
         description: "Merci d'utiliser une adresse email professionnelle.",
         variant: "destructive",
       });
+      setLoading(false);
+      return;
+    }
+
+    // Filtre anti-spam contenu
+    const message = (data.get("message") as string) || "";
+    const entreprise = (data.get("entreprise") as string) || "";
+    if (isSpamMessage(message, entreprise)) {
+      toast({ title: "Message envoyé !", description: "Nous reviendrons vers vous rapidement." });
       setLoading(false);
       return;
     }
