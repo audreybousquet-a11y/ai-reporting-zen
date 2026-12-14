@@ -19,10 +19,10 @@ const FEATURES: { nom: string; min: boolean | string; mid: boolean | string; max
   { nom: "Questions IA / mois", min: "50", mid: "200", max: "Illimité" },
   { nom: "Favoris", min: true, mid: true, max: true },
   { nom: "Dashboards", min: true, mid: true, max: true },
-  { nom: "Fusion de sources (ETL)", min: false, mid: true, max: true },
+  { nom: "Fusion de sources (ETL)", min: true, mid: true, max: true },
+  { nom: "Comptes Rendus IA", min: false, mid: true, max: true },
   { nom: "Emails personnalisés", min: false, mid: false, max: true },
   { nom: "Alertes automatisées", min: false, mid: false, max: true },
-  { nom: "Comptes Rendus IA", min: false, mid: false, max: true },
 ];
 
 const PRIX: Record<FormulaId, number> = { min: 29, mid: 34, max: 39 };
