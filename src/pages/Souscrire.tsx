@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { loadStripe } from "@stripe/stripe-js";
-import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
+import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 
 const API_URL = import.meta.env.DEV ? "https://dev.ar-ia.fr" : "https://dev.ar-ia.fr";
 let stripePromise: ReturnType<typeof loadStripe> | null = null;
@@ -111,7 +111,7 @@ const SOURCES_OPTIONS = [
 
 /* ── Composant formulaire Stripe Elements ─────────────────────────────── */
 
-function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError, isSetup, promoDesc }: {
+function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError, isSetup, promoDesc, clientSecret }: {
   totalMois: number;
   nbUsersTotal: number;
   lignes: LicenceLine[];
@@ -119,6 +119,7 @@ function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError, isS
   onError: (msg: string) => void;
   isSetup?: boolean;
   promoDesc?: string;
+  clientSecret: string;
 }) {
   const stripe = useStripe();
   const elements = useElements();
@@ -131,26 +132,52 @@ function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError, isS
     setLoading(true);
     onError("");
 
-    const { error, paymentIntent } = await stripe.confirmPayment({
-      elements,
-      confirmParams: { return_url: window.location.href },
-      redirect: "if_required",
-    });
+    const cardElement = elements.getElement(CardElement);
+    if (!cardElement) {
+      onError("Erreur interne");
+      setLoading(false);
+      return;
+    }
 
-    if (error) {
-      onError(error.message || "Erreur de paiement");
-      setLoading(false);
-    } else if (paymentIntent?.status === "succeeded") {
-      onSuccess({ paymentIntentId: paymentIntent.id });
+    if (isSetup) {
+      const { error, setupIntent } = await stripe.confirmCardSetup(clientSecret, {
+        payment_method: { card: cardElement },
+      });
+      if (error) {
+        onError(error.message || "Erreur de validation");
+        setLoading(false);
+      } else if (setupIntent?.status === "succeeded") {
+        onSuccess({ setupIntentId: setupIntent.id });
+      } else {
+        onError("La validation n'a pas abouti.");
+        setLoading(false);
+      }
     } else {
-      onError("Le paiement n'a pas abouti. Veuillez réessayer.");
-      setLoading(false);
+      const { error, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
+        payment_method: { card: cardElement },
+      });
+      if (error) {
+        onError(error.message || "Erreur de paiement");
+        setLoading(false);
+      } else if (paymentIntent?.status === "succeeded") {
+        onSuccess({ paymentIntentId: paymentIntent.id });
+      } else {
+        onError("Le paiement n'a pas abouti.");
+        setLoading(false);
+      }
     }
   };
 
   return (
     <form onSubmit={handleSubmit}>
-      <PaymentElement className="mb-6" />
+      <CardElement className="mb-6" options={{
+        style: {
+          base: { fontSize: "16px", color: "#32325d", fontFamily: "Inter, sans-serif", "::placeholder": { color: "#aab7c4" } },
+          invalid: { color: "#e04040" },
+        },
+        hidePostalCode: true,
+        disableLink: true,
+      }} />
       <Button size="lg" className="w-full" type="submit" disabled={!stripe || loading}>
         {loading ? (
           <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Paiement en cours...</>
@@ -239,8 +266,10 @@ const Souscrire = () => {
         body: JSON.stringify({ prenom, nom, email, entreprise, telephone, lignes, options, formation, promo_code: promoValid ? promoCode : "" }),
       });
       const data = await resp.json();
-      if (data.clientSecret) {
-        setClientSecret(data.clientSecret);
+      if (data.skipPayment) {
+        handlePaymentSuccess({ skipPayment: true });
+      } else if (data.clientSecret || data.setupSecret) {
+        setClientSecret(data.clientSecret || data.setupSecret);
         const s = await getStripe();
         setStripeInstance(s);
         setStep("payment");
@@ -269,7 +298,7 @@ const Souscrire = () => {
           formule: lignes[0]?.formule || "mid",
           options,
           formation,
-          stripe_payment_intent: data.paymentIntentId,
+          stripe_payment_intent: data.paymentIntentId || data.setupIntentId,
         }),
       });
       const result = await resp.json();
@@ -468,7 +497,6 @@ const Souscrire = () => {
                   clientSecret,
                   appearance: { theme: "stripe", variables: { colorPrimary: "#3AA48A" } },
                   paymentMethodCreation: "manual" as any,
-                  wallets: { link: "never", applePay: "auto", googlePay: "auto" } as any,
                 }}>
                   <CheckoutForm
                     totalMois={totalMois}
@@ -478,6 +506,7 @@ const Souscrire = () => {
                     onError={setError}
                     isSetup={!!(promoValid && promoValid.percent_off === 100)}
                     promoDesc={promoValid ? promoValid.description : undefined}
+                    clientSecret={clientSecret}
                   />
                 </Elements>
               </div>
