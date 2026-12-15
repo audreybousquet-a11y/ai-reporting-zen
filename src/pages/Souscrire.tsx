@@ -131,17 +131,19 @@ function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError, isS
     setLoading(true);
     onError("");
 
-    const { error, paymentIntent } = await stripe.confirmPayment({
+    const result = await stripe.confirmPayment({
       elements,
       confirmParams: { return_url: window.location.href },
       redirect: "if_required",
     });
 
-    if (error) {
-      onError(error.message || "Erreur de paiement");
+    if (result.error) {
+      onError(result.error.message || "Erreur de paiement");
       setLoading(false);
-    } else if (paymentIntent?.status === "succeeded") {
-      onSuccess({ paymentIntentId: paymentIntent.id });
+    } else if (result.paymentIntent?.status === "succeeded") {
+      onSuccess({ paymentIntentId: result.paymentIntent.id });
+    } else if ((result as any).setupIntent?.status === "succeeded") {
+      onSuccess({ setupIntentId: (result as any).setupIntent.id });
     } else {
       onError("Le paiement n'a pas abouti. Veuillez réessayer.");
       setLoading(false);
@@ -243,10 +245,7 @@ const Souscrire = () => {
         body: JSON.stringify({ prenom, nom, email, entreprise, telephone, lignes, options, formation, promo_code: promoValid ? promoCode : "" }),
       });
       const data = await resp.json();
-      if (data.skipPayment) {
-        // Promo 100% : pas de paiement, creation du compte directement
-        handlePaymentSuccess({ skipPayment: true });
-      } else if (data.clientSecret) {
+      if (data.clientSecret) {
         setClientSecret(data.clientSecret);
         const s = await getStripe();
         setStripeInstance(s);
