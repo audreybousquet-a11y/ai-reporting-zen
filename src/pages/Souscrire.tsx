@@ -267,9 +267,10 @@ const Souscrire = () => {
       });
       const data = await resp.json();
       if (data.skipPayment) {
+        // Promo 100% : pas de paiement, creation du compte directement
         handlePaymentSuccess({ skipPayment: true });
-      } else if (data.clientSecret || data.setupSecret) {
-        setClientSecret(data.clientSecret || data.setupSecret);
+      } else if (data.clientSecret) {
+        setClientSecret(data.clientSecret);
         const s = await getStripe();
         setStripeInstance(s);
         setStep("payment");
