@@ -160,7 +160,9 @@ function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError }: {
 
   return (
     <form onSubmit={handleSubmit}>
-      <PaymentElement className="mb-6" />
+      <PaymentElement className="mb-6" options={{
+        wallets: { applePay: "never", googlePay: "never" },
+      }} />
       <Button size="lg" className="w-full" type="submit" disabled={!stripe || loading}>
         {loading ? (
           <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Paiement en cours...</>
