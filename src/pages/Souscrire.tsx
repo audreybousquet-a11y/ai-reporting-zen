@@ -129,17 +129,29 @@ function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError }: {
     setLoading(true);
     onError("");
 
-    const { error, paymentIntent } = await stripe.confirmPayment({
+    // Essayer confirmPayment (paiement normal) puis confirmSetup (promo 100%)
+    let result = await stripe.confirmPayment({
       elements,
       confirmParams: { return_url: window.location.href },
       redirect: "if_required",
     });
 
-    if (error) {
-      onError(error.message || "Erreur de paiement");
+    // Si le clientSecret est un SetupIntent (promo 100%), confirmPayment echoue → confirmSetup
+    if (result.error?.type === "validation_error" || result.error?.message?.includes("setup")) {
+      result = await stripe.confirmSetup({
+        elements,
+        confirmParams: { return_url: window.location.href },
+        redirect: "if_required",
+      }) as any;
+    }
+
+    if (result.error) {
+      onError(result.error.message || "Erreur de paiement");
       setLoading(false);
-    } else if (paymentIntent?.status === "succeeded") {
-      onSuccess({ paymentIntentId: paymentIntent.id });
+    } else if (result.paymentIntent?.status === "succeeded") {
+      onSuccess({ paymentIntentId: result.paymentIntent.id });
+    } else if ((result as any).setupIntent?.status === "succeeded") {
+      onSuccess({ setupIntentId: (result as any).setupIntent.id });
     } else {
       onError("Le paiement n'a pas abouti. Veuillez réessayer.");
       setLoading(false);
@@ -266,7 +278,7 @@ const Souscrire = () => {
           formule: lignes[0]?.formule || "mid",
           options,
           formation,
-          stripe_payment_intent: data.paymentIntentId,
+          stripe_payment_intent: data.paymentIntentId || data.setupIntentId,
         }),
       });
       const result = await resp.json();
