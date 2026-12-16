@@ -111,14 +111,12 @@ const SOURCES_OPTIONS = [
 
 /* ── Composant formulaire Stripe Elements ─────────────────────────────── */
 
-function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError, isSetup, promoDesc }: {
+function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError }: {
   totalMois: number;
   nbUsersTotal: number;
   lignes: LicenceLine[];
   onSuccess: (data: any) => void;
   onError: (msg: string) => void;
-  isSetup?: boolean;
-  promoDesc?: string;
 }) {
   const stripe = useStripe();
   const elements = useElements();
@@ -131,19 +129,17 @@ function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError, isS
     setLoading(true);
     onError("");
 
-    const result = await stripe.confirmPayment({
+    const { error, paymentIntent } = await stripe.confirmPayment({
       elements,
       confirmParams: { return_url: window.location.href },
       redirect: "if_required",
     });
 
-    if (result.error) {
-      onError(result.error.message || "Erreur de paiement");
+    if (error) {
+      onError(error.message || "Erreur de paiement");
       setLoading(false);
-    } else if (result.paymentIntent?.status === "succeeded") {
-      onSuccess({ paymentIntentId: result.paymentIntent.id });
-    } else if ((result as any).setupIntent?.status === "succeeded") {
-      onSuccess({ setupIntentId: (result as any).setupIntent.id });
+    } else if (paymentIntent?.status === "succeeded") {
+      onSuccess({ paymentIntentId: paymentIntent.id });
     } else {
       onError("Le paiement n'a pas abouti. Veuillez réessayer.");
       setLoading(false);
@@ -152,19 +148,14 @@ function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError, isS
 
   return (
     <form onSubmit={handleSubmit}>
-      <PaymentElement className="mb-6" options={{
-        layout: "tabs",
-        paymentMethodOrder: ["card"],
-        wallets: { applePay: "never", googlePay: "never" },
-      }} />
+      <PaymentElement className="mb-6" />
       <Button size="lg" className="w-full" type="submit" disabled={!stripe || loading}>
         {loading ? (
           <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Paiement en cours...</>
         ) : (
-          <><CreditCard className="h-4 w-4 mr-2" /> Valider le paiement</>
+          <><CreditCard className="h-4 w-4 mr-2" /> Payer {totalMois} EUR HT / mois</>
         )}
       </Button>
-      {promoDesc && <p className="text-center text-sm text-green-600 mt-2 font-medium">{promoDesc}</p>}
     </form>
   );
 }
@@ -275,7 +266,7 @@ const Souscrire = () => {
           formule: lignes[0]?.formule || "mid",
           options,
           formation,
-          stripe_payment_intent: data.paymentIntentId || data.setupIntentId,
+          stripe_payment_intent: data.paymentIntentId,
         }),
       });
       const result = await resp.json();
@@ -473,6 +464,8 @@ const Souscrire = () => {
                 <Elements stripe={stripeInstance} options={{
                   clientSecret,
                   appearance: { theme: "stripe", variables: { colorPrimary: "#3AA48A" } },
+                  paymentMethodCreation: "manual" as any,
+                  wallets: { link: "never", applePay: "auto", googlePay: "auto" } as any,
                 }}>
                   <CheckoutForm
                     totalMois={totalMois}
@@ -480,8 +473,6 @@ const Souscrire = () => {
                     lignes={lignes}
                     onSuccess={handlePaymentSuccess}
                     onError={setError}
-                    isSetup={!!(promoValid && promoValid.percent_off === 100)}
-                    promoDesc={promoValid ? promoValid.description : undefined}
                   />
                 </Elements>
               </div>
