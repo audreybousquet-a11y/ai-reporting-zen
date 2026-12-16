@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { loadStripe } from "@stripe/stripe-js";
-import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
+import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, useStripe, useElements } from "@stripe/react-stripe-js";
 
 const API_URL = import.meta.env.DEV ? "https://dev.ar-ia.fr" : "https://dev.ar-ia.fr";
 let stripePromise: ReturnType<typeof loadStripe> | null = null;
@@ -111,12 +111,13 @@ const SOURCES_OPTIONS = [
 
 /* ── Composant formulaire Stripe Elements ─────────────────────────────── */
 
-function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError }: {
+function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError, clientSecret }: {
   totalMois: number;
   nbUsersTotal: number;
   lignes: LicenceLine[];
   onSuccess: (data: any) => void;
   onError: (msg: string) => void;
+  clientSecret: string;
 }) {
   const stripe = useStripe();
   const elements = useElements();
@@ -129,42 +130,67 @@ function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError }: {
     setLoading(true);
     onError("");
 
-    // Essayer confirmPayment (paiement normal) puis confirmSetup (promo 100%)
-    let result = await stripe.confirmPayment({
-      elements,
-      confirmParams: { return_url: window.location.href },
-      redirect: "if_required",
-    });
+    const cardNumber = elements.getElement(CardNumberElement);
+    if (!cardNumber) { onError("Erreur interne"); setLoading(false); return; }
 
-    // Si le clientSecret est un SetupIntent (promo 100%), confirmPayment echoue → confirmSetup
-    if (result.error?.type === "validation_error" || result.error?.message?.includes("setup")) {
-      result = await stripe.confirmSetup({
-        elements,
-        confirmParams: { return_url: window.location.href },
-        redirect: "if_required",
-      }) as any;
-    }
+    // Detecter si c'est un SetupIntent (promo 100%) ou PaymentIntent (paiement normal)
+    const isSetup = clientSecret.startsWith("seti_");
 
-    if (result.error) {
-      onError(result.error.message || "Erreur de paiement");
-      setLoading(false);
-    } else if (result.paymentIntent?.status === "succeeded") {
-      onSuccess({ paymentIntentId: result.paymentIntent.id });
-    } else if ((result as any).setupIntent?.status === "succeeded") {
-      onSuccess({ setupIntentId: (result as any).setupIntent.id });
+    if (isSetup) {
+      const result = await stripe.confirmCardSetup(clientSecret, {
+        payment_method: { card: cardNumber },
+      });
+      if (result.error) {
+        onError(result.error.message || "Erreur de paiement");
+        setLoading(false);
+      } else if (result.setupIntent?.status === "succeeded") {
+        onSuccess({ setupIntentId: result.setupIntent.id });
+      } else {
+        onError("Le paiement n'a pas abouti. Veuillez réessayer.");
+        setLoading(false);
+      }
     } else {
-      onError("Le paiement n'a pas abouti. Veuillez réessayer.");
-      setLoading(false);
+      const result = await stripe.confirmCardPayment(clientSecret, {
+        payment_method: { card: cardNumber },
+      });
+      if (result.error) {
+        onError(result.error.message || "Erreur de paiement");
+        setLoading(false);
+      } else if (result.paymentIntent?.status === "succeeded") {
+        onSuccess({ paymentIntentId: result.paymentIntent.id });
+      } else {
+        onError("Le paiement n'a pas abouti. Veuillez réessayer.");
+        setLoading(false);
+      }
     }
   };
 
+  const fieldStyle = { base: { fontSize: "16px", color: "#1a1a1a", "::placeholder": { color: "#a0a0a0" } } };
+
   return (
     <form onSubmit={handleSubmit}>
-      <PaymentElement className="mb-6" options={{
-        layout: "tabs",
-        paymentMethodOrder: ["card"],
-        wallets: { applePay: "never", googlePay: "never" },
-      }} />
+      <div className="space-y-4 mb-6">
+        <div>
+          <label className="block text-sm font-medium text-foreground mb-1">Numéro de carte</label>
+          <div className="rounded-lg border border-input px-3 py-3">
+            <CardNumberElement options={{ style: fieldStyle }} />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-1">Date d'expiration</label>
+            <div className="rounded-lg border border-input px-3 py-3">
+              <CardExpiryElement options={{ style: fieldStyle }} />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-1">CVC</label>
+            <div className="rounded-lg border border-input px-3 py-3">
+              <CardCvcElement options={{ style: fieldStyle }} />
+            </div>
+          </div>
+        </div>
+      </div>
       <Button size="lg" className="w-full" type="submit" disabled={!stripe || loading}>
         {loading ? (
           <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Paiement en cours...</>
@@ -480,8 +506,6 @@ const Souscrire = () => {
                 <Elements stripe={stripeInstance} options={{
                   clientSecret,
                   appearance: { theme: "stripe", variables: { colorPrimary: "#3AA48A" } },
-                  paymentMethodCreation: "manual" as any,
-                  wallets: { link: "never", applePay: "auto", googlePay: "auto" } as any,
                 }}>
                   <CheckoutForm
                     totalMois={totalMois}
@@ -489,6 +513,7 @@ const Souscrire = () => {
                     lignes={lignes}
                     onSuccess={handlePaymentSuccess}
                     onError={setError}
+                    clientSecret={clientSecret}
                   />
                 </Elements>
               </div>
