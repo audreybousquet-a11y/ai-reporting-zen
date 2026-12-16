@@ -111,13 +111,14 @@ const SOURCES_OPTIONS = [
 
 /* ── Composant formulaire Stripe Elements ─────────────────────────────── */
 
-function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError, clientSecret }: {
+function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError, clientSecret, promoValid }: {
   totalMois: number;
   nbUsersTotal: number;
   lignes: LicenceLine[];
   onSuccess: (data: any) => void;
   onError: (msg: string) => void;
   clientSecret: string;
+  promoValid?: {percent_off: number; duration_in_months: number | null; description: string} | null;
 }) {
   const stripe = useStripe();
   const elements = useElements();
@@ -175,7 +176,14 @@ function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError, cli
         {loading ? (
           <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Paiement en cours...</>
         ) : (
-          <><CreditCard className="h-4 w-4 mr-2" /> Payer {totalMois} EUR HT / mois</>
+          <><CreditCard className="h-4 w-4 mr-2" /> {promoValid && promoValid.percent_off === 100
+            ? `Valider — 0 € les ${promoValid.duration_in_months} premiers mois puis ${totalMois} € HT/mois`
+            : promoValid && promoValid.duration_in_months
+              ? `Payer ${Math.round(totalMois * (1 - promoValid.percent_off / 100))} € HT/mois (-${promoValid.percent_off}% pendant ${promoValid.duration_in_months} mois)`
+              : promoValid
+                ? `Payer ${Math.round(totalMois * (1 - promoValid.percent_off / 100))} € HT/mois (-${promoValid.percent_off}%)`
+                : `Payer ${totalMois} € HT/mois`
+          }</>
         )}
       </Button>
     </form>
@@ -493,6 +501,7 @@ const Souscrire = () => {
                     lignes={lignes}
                     onSuccess={handlePaymentSuccess}
                     onError={setError}
+                    promoValid={promoValid}
                     clientSecret={clientSecret}
                   />
                 </Elements>
