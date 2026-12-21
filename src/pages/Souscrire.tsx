@@ -246,10 +246,10 @@ const Souscrire = () => {
   const nbUsersTotal = lignes.reduce((sum, l) => sum + l.nb, 0);
   // Connecteurs = prix fixe par entreprise
   const sourcesExtra = SOURCES_OPTIONS.filter(s => options.includes(s.id)).reduce((sum, s) => sum + s.prix, 0);
-  const FORMATION_PRIX = 350;
+  const formationPrix = nbUsersTotal <= 4 ? 350 : 350 + (nbUsersTotal - 4) * 50;
   const totalLicences = lignes.reduce((sum, l) => sum + prixUnitaire(l.nb, l.formule) * l.nb, 0);
   const totalMois = totalLicences + sourcesExtra;
-  const premierMois = totalMois + (formation ? FORMATION_PRIX : 0);
+  const premierMois = totalMois + (formation ? formationPrix : 0);
 
   const toggleOption = (id: string) => {
     setOptions(prev => prev.includes(id) ? prev.filter(o => o !== id) : [...prev, id]);
@@ -360,7 +360,7 @@ const Souscrire = () => {
                       <hr className="my-3 border-border" />
                       <div className="flex justify-between text-sm mb-1">
                         <span className="text-muted-foreground">Formation prise en main (1 demi-journée)</span>
-                        <span className="font-semibold text-primary">{FORMATION_PRIX} EUR HT</span>
+                        <span className="font-semibold text-primary">{formationPrix} EUR HT</span>
                       </div>
                       <p className="text-xs text-muted-foreground/70 italic">Facturée une seule fois, à la 1ère mensualité.</p>
                     </>
