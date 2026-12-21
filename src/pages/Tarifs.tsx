@@ -457,35 +457,6 @@ const Tarifs = () => {
         </div>
       </section>
 
-      {/* -- Confiance -- */}
-      <section className="py-16 md:py-20">
-        <div className="container mx-auto px-4 max-w-4xl">
-          <div className="grid md:grid-cols-3 gap-6">
-            <div className="flex items-start gap-4 p-5 rounded-xl bg-card border">
-              <Shield className="h-8 w-8 text-primary shrink-0 mt-0.5" />
-              <div>
-                <h3 className="font-semibold text-foreground mb-1">Hébergé en France</h3>
-                <p className="text-sm text-muted-foreground">Serveurs OVH, données conformes RGPD.</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-4 p-5 rounded-xl bg-card border">
-              <Zap className="h-8 w-8 text-primary shrink-0 mt-0.5" />
-              <div>
-                <h3 className="font-semibold text-foreground mb-1">Sans engagement</h3>
-                <p className="text-sm text-muted-foreground">Résiliez à tout moment, sans justification.</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-4 p-5 rounded-xl bg-card border">
-              <Star className="h-8 w-8 text-primary shrink-0 mt-0.5" />
-              <div>
-                <h3 className="font-semibold text-foreground mb-1">Assistance incluse</h3>
-                <p className="text-sm text-muted-foreground">Support réactif par email et téléphone.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* -- Personnalisation logiciel -- */}
       <section className="py-16 md:py-20 bg-muted/30">
         <div className="container mx-auto px-4 max-w-3xl text-center">
@@ -517,6 +488,35 @@ const Tarifs = () => {
           <p className="text-sm text-muted-foreground">
             Votre technicien vous proposera un devis personnalisé après la prise en main.
           </p>
+        </div>
+      </section>
+
+      {/* -- Confiance -- */}
+      <section className="py-16 md:py-20">
+        <div className="container mx-auto px-4 max-w-4xl">
+          <div className="grid md:grid-cols-3 gap-6">
+            <div className="flex items-start gap-4 p-5 rounded-xl bg-card border">
+              <Shield className="h-8 w-8 text-primary shrink-0 mt-0.5" />
+              <div>
+                <h3 className="font-semibold text-foreground mb-1">Hébergé en France</h3>
+                <p className="text-sm text-muted-foreground">Serveurs OVH, données conformes RGPD.</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-4 p-5 rounded-xl bg-card border">
+              <Zap className="h-8 w-8 text-primary shrink-0 mt-0.5" />
+              <div>
+                <h3 className="font-semibold text-foreground mb-1">Sans engagement</h3>
+                <p className="text-sm text-muted-foreground">Résiliez à tout moment, sans justification.</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-4 p-5 rounded-xl bg-card border">
+              <Star className="h-8 w-8 text-primary shrink-0 mt-0.5" />
+              <div>
+                <h3 className="font-semibold text-foreground mb-1">Assistance incluse</h3>
+                <p className="text-sm text-muted-foreground">Support réactif par email et téléphone.</p>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
