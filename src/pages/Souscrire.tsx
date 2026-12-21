@@ -266,7 +266,10 @@ const Souscrire = () => {
         body: JSON.stringify({ prenom, nom, email, entreprise, telephone, lignes, options, formation, promo_code: promoValid ? promoCode : "" }),
       });
       const data = await resp.json();
-      if (data.clientSecret) {
+      if (data.noPaymentNeeded) {
+        // Partenaire : pas de paiement, créer le compte directement
+        await handlePaymentSuccess({ subscriptionId: data.subscriptionId, customerId: data.customerId });
+      } else if (data.clientSecret) {
         setClientSecret(data.clientSecret);
         const s = await getStripe();
         setStripeInstance(s);
