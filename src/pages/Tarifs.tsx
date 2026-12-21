@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Check, Minus, Calculator, Mail, Phone, Zap, Star, Shield, Info, Tag, X, Loader2 } from "lucide-react";
+import { Check, Minus, Calculator, Mail, Phone, Zap, Star, Shield, Info, Tag, X, Loader2, Wrench } from "lucide-react";
 import { Link } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -86,6 +86,7 @@ const Tarifs = () => {
   const sourcesExtra = SOURCES.filter(s => !s.inclus && s.prix > 0 && selectedSources.includes(s.id)).reduce((sum, s) => sum + s.prix, 0);
   const totalLicences = lignes.reduce((sum, l) => sum + prixUnitaire(l.nb, l.formule) * l.nb, 0);
   const totalMois = totalLicences + sourcesExtra;
+  const totalAn = totalMois * 12;
 
   const toggleSource = (id: string) => {
     setSelectedSources(prev => prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id]);
@@ -103,8 +104,8 @@ const Tarifs = () => {
     setLignes(prev => prev.length <= 1 ? prev : prev.filter((_, i) => i !== idx));
   };
 
-  const FORMATION_PRIX = 350;
-  const premierMois = totalMois + (formationIncluse ? FORMATION_PRIX : 0);
+  const formationPrix = nbUsersTotal <= 4 ? 350 : 350 + (nbUsersTotal - 4) * 50;
+  const premierMois = totalMois + (formationIncluse ? formationPrix : 0);
 
   // Construire le lien vers Souscrire avec les options
   const souscriptionUrl = `/souscrire?l=${lignes.map(l => l.formule + ":" + l.nb).join(",")}&options=${selectedSources.join(",")}&formation=${formationIncluse ? "1" : "0"}${promoValid ? "&promo=" + encodeURIComponent(promoCode) : ""}`;
@@ -350,13 +351,13 @@ const Tarifs = () => {
                           >
                             <Info className="h-4 w-4 text-primary cursor-help" />
                             <span className="absolute left-1/2 -translate-x-1/2 top-full mt-2 w-56 p-2.5 rounded-lg bg-foreground text-background text-xs leading-relaxed opacity-0 pointer-events-none group-hover/tip:opacity-100 transition-opacity z-[100] shadow-lg">
-                              Vivement conseillé pour une assistance au paramétrage ainsi qu'une bonne prise en main de l'outil. Demi-journée en visio, date à convenir ensemble. Facturée uniquement à la 1ère mensualité.
+                              Vivement conseillé pour une assistance au paramétrage ainsi qu'une bonne prise en main de l'outil. Demi-journée en visio, date à convenir ensemble. 350 EUR HT pour 1 à 4 utilisateurs, +50 EUR HT par utilisateur supplémentaire. Facturée uniquement à la 1ère mensualité.
                             </span>
                           </span>
                         </div>
-                        <div className="text-xs text-muted-foreground">1 demi-journée</div>
+                        <div className="text-xs text-muted-foreground">Demi-journée en visio · {nbUsersTotal <= 4 ? "1 à 4 utilisateurs" : `${nbUsersTotal} utilisateurs`}</div>
                       </div>
-                      <span className="text-sm font-semibold text-primary whitespace-nowrap">{FORMATION_PRIX} EUR HT</span>
+                      <span className="text-sm font-semibold text-primary whitespace-nowrap">{formationPrix} EUR HT</span>
                     </label>
                   </div>
                   {formationIncluse && (
@@ -436,6 +437,10 @@ const Tarifs = () => {
                       <span className="font-semibold text-foreground">{premierMois} EUR HT</span>
                     </div>
                   )}
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Total annuel</span>
+                    <span className="font-bold text-foreground">{totalAn + (formationIncluse ? formationPrix : 0)} EUR HT</span>
+                  </div>
                 </div>
 
                 {/* CTA */}
@@ -478,6 +483,40 @@ const Tarifs = () => {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* -- Personnalisation logiciel -- */}
+      <section className="py-16 md:py-20 bg-muted/30">
+        <div className="container mx-auto px-4 max-w-3xl text-center">
+          <div className="inline-flex items-center justify-center h-14 w-14 rounded-2xl hero-gradient mb-6">
+            <Wrench className="h-7 w-7 text-white" />
+          </div>
+          <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-4">
+            Personnalisation logiciel
+          </h2>
+          <p className="text-muted-foreground leading-relaxed mb-6 max-w-xl mx-auto">
+            Après votre prise en main, nous pouvons aller plus loin avec une <span className="font-semibold text-foreground">formation sur mesure</span> : création de vos favoris, tableaux de bord, comptes rendus, emails automatisés, alertes… le tout configuré avec vous, selon vos besoins métier.
+          </p>
+          <div className="grid sm:grid-cols-2 gap-4 max-w-lg mx-auto mb-8">
+            <div className="flex items-start gap-3 text-left p-4 rounded-xl bg-card border">
+              <Check className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+              <div>
+                <div className="text-sm font-semibold text-foreground">Adaptée à chaque utilisateur</div>
+                <div className="text-xs text-muted-foreground">Chaque profil a ses propres besoins</div>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 text-left p-4 rounded-xl bg-card border">
+              <Check className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+              <div>
+                <div className="text-sm font-semibold text-foreground">Uniquement sur devis</div>
+                <div className="text-xs text-muted-foreground">Le temps dépend de votre configuration</div>
+              </div>
+            </div>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Votre technicien vous proposera un devis personnalisé après la prise en main.
+          </p>
         </div>
       </section>
 
