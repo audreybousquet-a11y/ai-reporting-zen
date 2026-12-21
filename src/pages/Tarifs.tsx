@@ -55,7 +55,7 @@ const Tarifs = () => {
   const [promoError, setPromoError] = useState("");
   const [promoLoading, setPromoLoading] = useState(false);
 
-  const API_URL = "https://dev.ar-ia.fr";
+  const API_URL = import.meta.env.DEV ? "https://dev.ar-ia.fr" : "https://app.ar-ia.fr";
 
   const handleValidatePromo = async () => {
     if (!promoCode.trim()) return;
