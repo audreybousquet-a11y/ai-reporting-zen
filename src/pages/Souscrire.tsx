@@ -111,13 +111,14 @@ const SOURCES_OPTIONS = [
 
 /* ── Composant formulaire Stripe Elements ─────────────────────────────── */
 
-function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError, clientSecret }: {
+function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError, clientSecret, promoValid }: {
   totalMois: number;
   nbUsersTotal: number;
   lignes: LicenceLine[];
   onSuccess: (data: any) => void;
   onError: (msg: string) => void;
   clientSecret: string;
+  promoValid?: {percent_off: number; duration_in_months: number | null; description: string} | null;
 }) {
   const stripe = useStripe();
   const elements = useElements();
@@ -175,7 +176,14 @@ function CheckoutForm({ totalMois, nbUsersTotal, lignes, onSuccess, onError, cli
         {loading ? (
           <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Paiement en cours...</>
         ) : (
-          <><CreditCard className="h-4 w-4 mr-2" /> Payer {totalMois} € HT/mois</>
+          <><CreditCard className="h-4 w-4 mr-2" /> {promoValid && promoValid.percent_off === 100
+            ? `Valider — 0 € les ${promoValid.duration_in_months} premiers mois puis ${totalMois} € HT/mois`
+            : promoValid && promoValid.duration_in_months
+              ? `Payer ${Math.round(totalMois * (1 - promoValid.percent_off / 100))} € HT/mois (-${promoValid.percent_off}% pendant ${promoValid.duration_in_months} mois)`
+              : promoValid
+                ? `Payer ${Math.round(totalMois * (1 - promoValid.percent_off / 100))} € HT/mois (-${promoValid.percent_off}%)`
+                : `Payer ${totalMois} € HT/mois`
+          }</>
         )}
       </Button>
     </form>
@@ -218,6 +226,23 @@ const Souscrire = () => {
   const [clientSecret, setClientSecret] = useState("");
   const [stripeInstance, setStripeInstance] = useState<any>(null);
   const [acceptCgv, setAcceptCgv] = useState(false);
+  const [promoCode] = useState(qs?.get("promo") || "");
+  const [promoValid, setPromoValid] = useState<null | {promo_id: string; description: string; percent_off: number; duration: string; duration_in_months: number | null}>(null);
+  const [promoLoading, setPromoLoading] = useState(false);
+
+  // Auto-valider le code promo s'il vient de l'URL
+  useEffect(() => {
+    const urlPromo = qs?.get("promo");
+    if (urlPromo) {
+      setPromoLoading(true);
+      fetch(`${API_URL}/api/promo/validate/${encodeURIComponent(urlPromo)}`)
+        .then(r => r.json())
+        .then(data => { if (data.valid) setPromoValid(data); })
+        .catch(() => {})
+        .finally(() => setPromoLoading(false));
+    }
+  }, []);
+
   const nbUsersTotal = lignes.reduce((sum, l) => sum + l.nb, 0);
   // Connecteurs = prix fixe par entreprise
   const sourcesExtra = SOURCES_OPTIONS.filter(s => options.includes(s.id)).reduce((sum, s) => sum + s.prix, 0);
@@ -238,7 +263,7 @@ const Souscrire = () => {
       const resp = await fetch(`${API_URL}/api/create-subscription`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prenom, nom, email, entreprise, telephone, lignes, options, formation }),
+        body: JSON.stringify({ prenom, nom, email, entreprise, telephone, lignes, options, formation, promo_code: promoValid ? promoCode : "" }),
       });
       const data = await resp.json();
       if (data.noPaymentNeeded) {
@@ -343,8 +368,37 @@ const Souscrire = () => {
                       <p className="text-xs text-muted-foreground/70 italic">Facturée une seule fois, à la 1ère mensualité.</p>
                     </>
                   )}
+                  {promoValid && (
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-3 mb-2">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-green-600 font-semibold">{promoValid.description}</span>
+                        <span className="text-green-600 font-bold">{promoValid.percent_off === 100 ? "Offert" : `-${promoValid.percent_off}%`}</span>
+                      </div>
+                      <p className="text-green-700 text-xs mt-1">
+                        {promoValid.percent_off === 100 && promoValid.duration_in_months
+                          ? `${promoValid.duration_in_months} premier${promoValid.duration_in_months > 1 ? "s" : ""} mois gratuit${promoValid.duration_in_months > 1 ? "s" : ""} puis ${totalMois} € HT/mois`
+                          : promoValid.duration_in_months
+                            ? `-${promoValid.percent_off}% pendant ${promoValid.duration_in_months} mois puis ${totalMois} € HT/mois`
+                            : `-${promoValid.percent_off}% permanent`
+                        }
+                      </p>
+                    </div>
+                  )}
+                  {promoLoading && (
+                    <p className="text-sm text-muted-foreground">Validation du code promo...</p>
+                  )}
                   <hr className="my-3 border-border" />
-                  {formation ? (
+                  {promoValid && promoValid.percent_off === 100 ? (
+                    <div className="flex justify-between">
+                      <span className="font-semibold text-foreground">Total mensuel</span>
+                      <span className="text-2xl font-extrabold text-green-600">0 € HT <span className="text-sm font-normal text-muted-foreground">puis {totalMois} € HT/mois</span></span>
+                    </div>
+                  ) : promoValid ? (
+                    <div className="flex justify-between">
+                      <span className="font-semibold text-foreground">Total mensuel</span>
+                      <span className="text-2xl font-extrabold text-primary"><span className="line-through text-muted-foreground text-lg mr-2">{totalMois} €</span>{Math.round(totalMois * (1 - promoValid.percent_off / 100))} € HT</span>
+                    </div>
+                  ) : formation ? (
                     <>
                       <div className="flex justify-between mb-1">
                         <span className="font-semibold text-foreground">1ère facturation</span>
@@ -450,6 +504,7 @@ const Souscrire = () => {
                     lignes={lignes}
                     onSuccess={handlePaymentSuccess}
                     onError={setError}
+                    promoValid={promoValid}
                     clientSecret={clientSecret}
                   />
                 </Elements>
