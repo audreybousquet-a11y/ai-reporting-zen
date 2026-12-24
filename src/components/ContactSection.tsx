@@ -1,7 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Mail, Phone } from "lucide-react";
+import { Mail, Phone, Calendar } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -197,6 +198,31 @@ const ContactSection = () => {
                 <Phone className="h-5 w-5 text-primary" />
                 06 33 49 06 47
               </div>
+              <a
+                href="https://calendar.app.google/jef8h7MRExQCAzHj7"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 hover:text-primary transition-colors"
+              >
+                <Calendar className="h-5 w-5 text-primary" />
+                Prendre rendez-vous
+              </a>
+            </div>
+            <div className="mt-6">
+              <a
+                href="https://calendar.app.google/jef8h7MRExQCAzHj7"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <QRCodeSVG
+                  value="https://calendar.app.google/jef8h7MRExQCAzHj7"
+                  size={120}
+                  level="M"
+                  marginSize={2}
+                  title="QR code — Prendre rendez-vous"
+                />
+              </a>
+              <p className="text-xs text-muted-foreground mt-2">Scannez pour prendre rendez-vous</p>
             </div>
           </div>
           <form onSubmit={handleSubmit} className="space-y-4">
